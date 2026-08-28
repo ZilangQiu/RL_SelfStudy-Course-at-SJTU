@@ -1,0 +1,690 @@
+强化学习2024
+第8节
+涉及知识点：
+基于神经网络的策略梯度、A3C、确定性梯度
+策略、深度确定性策略梯度、TRPO、PPO
+
+
+
+
+深度策略梯度
+张伟楠 – 上海交通大学
+2024年上海交通大学ACM班强化学习课程大纲
+
+ 强化学习基础部分         强化学习前沿部分
+    （中文课件）            （英文课件）
+
+1. 强化学习、探索与利用    9. 基于模型的深度强化学习
+2. MDP和动态规划     10. 离线强化学习
+3. 值函数估计        11. 模仿学习
+4. 无模型控制方法      12. 多智能体强化学习基础
+5. 规划与学习        13. 多智能体强化学习前沿
+6. 参数化的值函数和策略   14. 基于扩散模型的强化学习
+7. 深度强化学习价值方法   15. AI Agent与决策大模型
+8. 深度强化学习策略方法   16. 技术交流与回顾
+
+                                 2
+ 深度强化学习
+
+标准（传统）
+ 强化学习
+
+
+
+深度强化学习
+
+
+• 直面理解：深度学习+强化学习
+• 深度强化学习使强化学习算法能够以端到端的方式解决复杂问题
+• 真正让强化学习有能力完成实际决策任务
+• 比强化学习和深度学习各自都更加难以驯化
+• 基于价值函数的深度强化学习
+ • DQN：一次输入多个行动Q值输出、目标网络、随机采样经验
+ • Double DQN：解耦合行动选择和价值估计、解决DQN过高估计问题
+ • Dueling DQN：精细捕捉价值和行动的细微关联、多种advantage函数建模
+                                                3
+深度强化学习的分类
+p 基于价值的方法
+
+ • 深度Q网络及其扩展
+
+p 基于确定性策略的方法
+
+ • 确定性策略梯度（DPG），DDPG，TD3
+
+
+
+
+p 基于随机策略的方法
+
+ • 使用神经网络的策略梯度，自然策略梯度，信任区域策略优化（TRPO），
+  近端策略优化（PPO），A3C
+
+
+
+
+                                   4
+基于神经网络的策略梯度
+讲师：张伟楠 – 上海交通大学
+ 复习：策略梯度定理
+p 策略梯度定理把似然比的推导过程泛化到多步马尔可夫决策过程
+  • 用长期的价值函数 𝑄!! (𝑠, 𝑎)代替前面的瞬时奖励 𝑟"#
+p 策略梯度定理涉及
+   • 起始状态目标函数 𝐽$ ，平均奖励目标函数 𝐽#%& ，和平均价值目标函数 𝐽#%'
+
+
+p 定理
+  • 对任意可微的策略 𝜋( (𝑎|𝑠)，任意策略的目标函数 𝐽 = 𝐽$ , 𝐽#%& , 𝐽#%' ，其策略
+    梯度是
+
+                 𝜕𝐽(𝜃)        𝜕log𝜋( 𝑎 𝑠 !
+                       = 𝔼! !           𝑄 ! (𝑠, 𝑎)
+                  𝜕𝜃              𝜕𝜃
+
+
+   详细证明过程请参考Rich Sutton’s Reinforcement Learning: An Introduction
+   (2nd Edition)第13章
+
+                                                                    6
+策略网络的梯度
+
+p 对于随机策略，一般采样到每一个行动的概率由Softmax实现
+
+                                         𝑒 "!($,&)
+                          𝜋! 𝑎 𝑠 =
+                                       ∑&" 𝑒 "!($,&" )
+
+  • 其中𝑓( (𝑠, 𝑎)是对状态-行动队的打分函数，由𝜃参数化，这可以通过一个
+    神经网络来实现
+
+p 其log形式的梯度为
+
+  𝜕 log 𝜋! 𝑎 𝑠   𝜕𝑓! (𝑠, 𝑎)         1                "! ($,&"" )
+                                                                 𝜕𝑓! (𝑠, 𝑎′′)
+               =            −                 2    𝑒
+        𝜕𝜃          𝜕𝜃        ∑&" 𝑒 "!($,&" )  &""                   𝜕𝜃
+                     𝜕𝑓! (𝑠, 𝑎)                  𝜕𝑓! (𝑠, 𝑎′)
+                 =              − 𝔼&" ~)!(&" |$)
+                        𝜕𝜃                          𝜕𝜃
+                                                                                7
+策略网络的梯度
+
+p 其log梯度形式
+
+        𝜕 log 𝜋! 𝑎 𝑠   𝜕𝑓! (𝑠, 𝑎)                  𝜕𝑓! (𝑠, 𝑎′)
+                     =            − 𝔼&" ~)!(&" |$)
+              𝜕𝜃          𝜕𝜃                          𝜕𝜃
+
+p 策略网络的梯度为
+
+
+  𝜕𝐽(𝜃)       𝜕log𝜋! 𝑎 𝑠 )
+        = 𝔼)!           𝑄 ! (𝑠, 𝑎)
+   𝜕𝜃             𝜕𝜃
+                 𝜕𝑓! (𝑠, 𝑎)                  𝜕𝑓! (𝑠, 𝑎′)
+       = 𝔼)!                − 𝔼&" ~)!(&" |$)               𝑄)! (𝑠, 𝑎)
+                    𝜕𝜃                          𝜕𝜃
+
+
+               反向梯度传播                      反向梯度传播
+                                                                        8
+ 策略梯度和Q学习的对比
+• 𝑄 学习算法学习一个由 𝜃 作为参数的函数 𝑄! (𝑠, 𝑎)
+ • 优化目标为最小化TD error
+                   1                               + − 𝑄 𝑠 ,𝑎  ,
+        𝐽 𝜃 = 𝔼! "   𝑟) + 𝛾 max   𝑄 ( " 𝑠 )*$  , 𝑎      ( ) )
+                   2         #"
+
+ • 更新方程
+             𝜕𝐽 𝜃
+    𝜃 ←𝜃−𝛼
+              𝜕𝜃
+                                            + ) − 𝑄 (𝑠 , 𝑎 )
+                                                             𝜕𝑄( 𝑠, 𝑎
+      = 𝜃 + 𝛼𝔼!" 𝑟) + 𝛾 max 𝑄 ( " (𝑠)*$ , 𝑎          ( ) )
+                         #"                                    𝜕𝜃
+
+
+• 策略梯度学习一个由 𝜃 作为参数的策略𝜋! 𝑎 𝑠
+ • 优化目标直接为策略的价值（比𝑄学习更加直接）
+            max 𝐽(𝜃) = 𝔼!! 𝐴!! (𝑠, 𝑎)
+                         (
+ • 更新方程
+                 𝜕𝐽 𝜃            𝜕log𝜋( 𝑎 𝑠 !
+          𝜃 ←𝜃+𝛼      = 𝜃 + 𝛼𝔼!!           𝐴 ! (𝑠, 𝑎)
+                  𝜕𝜃                 𝜕𝜃
+                                                                        9
+A3C
+讲师：张伟楠 – 上海交通大学
+ 复习：Actor-Critic
+
+p Actor-Critic的思想
+
+   • REINFORCE策略梯度方法：使用蒙特卡罗采样直接估计(𝑠) , 𝑎) )的值𝐺)
+
+   • 为什么不建立一个可训练的值函数𝑄- 来完成这个估计过程？
+
+p 演员（Actor）和评论家（Critic）
+
+
+
+   演员   𝜋( (𝑎|𝑠)                    评论家 𝑄- (𝑠, 𝑎)
+
+   采取动作使评论                          学会准确估计演
+   家满意的策略                           员策略所采取动
+                                    作价值的值函数
+
+
+
+
+                                                    11
+ 复习A2C：优势Actor-Critic
+
+p 思想：通过减去一个基线函数来标准化评论家的打分
+
+  • 更多信息指导：降低较差动作概率，提高较优动作概率
+
+  • 进一步降低方差
+
+p 优势函数（Advantage Function）
+
+                       𝐴) 𝑠, 𝑎 = 𝑄) 𝑠, 𝑎 − 𝑉 ) (𝑠)
+
+                 动作值                            优势函数值
+   6                                 3
+   5                                 2
+   4                                 1
+   3
+                                     0
+   2                                      A1   A2    A3   A4   A5
+                                     -1
+   1
+                                     -2
+   0
+       A1   A2    A3     A4   A5     -3
+
+
+
+
+                                                                    12
+   A3C: 异步A2C方法
+p A3C代表了异步优势动作评价（Asynchronous Advantage Actor
+
+     Critic）
+        • 异步（Asynchronous）：因为算法涉及并行执行一组环境
+
+        • 优势（Advantage）：因为策略梯度的更新使用优势函数
+
+        • 动作评价（Actor Critic）：因为这是一种动作评价（actor-critic）方法，
+            它涉及一个在学得的状态值函数帮助下进行更新的策略
+
+                                       ∇!" log 𝜋 𝑎+ 𝑠+ ; 𝜃 , 𝐴(𝑠+ , 𝑎+ ; 𝜃- )
+
+                                             123
+                   𝐴 𝑠+ , 𝑎+ ; 𝜃- = 2 𝛾 . 𝑟+4. + 𝛾 1 𝑉 𝑠+41 ; 𝜃- − 𝑉(𝑠+ ; 𝜃- )
+                                              ./0
+
+https://medium.com/emergent-future/simple-reinforcement-learning-with-tensorflow-part-8-asynchronous-actor-   13
+critic-agents-a3c-c88f72a5e9f2
+   A3C: 异步A2C方法
+
+
+
+
+https://medium.com/emergent-future/simple-reinforcement-learning-with-tensorflow-part-8-asynchronous-actor-   14
+critic-agents-a3c-c88f72a5e9f2
+    A3C算法
+
+
+
+
+                                                                                         15
+Volodymyr Mnih et al. Asynchronous Methods for Deep Reinforcement Learning. NIPS 2016.
+      A3C对比实验
+
+
+
+
+       a single Nvidia K40 GPU while the asynchronous methods were trained using 16 CPU cores
+
+
+
+
+                                                                                          Nvidia K40 GPUs
+
+
+
+                                                                                         16 CPU cores and no GPU
+
+
+           Mean and median human-normalized scores on 57 Atari games
+                                                                                                            16
+Volodymyr Mnih et al. Asynchronous Methods for Deep Reinforcement Learning. NIPS 2016.
+信任区域策略优化
+TRPO
+讲师：张伟楠 – 上海交通大学
+           01 策略梯度的缺点
+
+目录         02 TRPO算法
+
+Contents   03 策略改进的单调性保证
+
+           04 实验结果
+
+
+
+                           18
+  01
+策略梯度的缺点
+
+
+
+
+          19
+  策略梯度算法回顾
+
+p 蒙特卡洛策略梯度（REINFORCE）算法
+           initialize 𝜃 arbitrarily
+           for each episode 𝑠#, 𝑎#, 𝑟(𝑠#, 𝑎#), … , 𝑠$ , 𝑎 $ , 𝑟(𝑠$ , 𝑎 $ ) ~𝜋% do
+                       for 𝑡 = 1 to 𝑇 do
+                                                &
+                                   𝜃 ← 𝜃 + 𝛼 &% log𝜋% 𝑎' 𝑠' 𝐺'
+                       end for
+           end for
+           return 𝜃
+
+ 相关定义
+p 𝑠) ， 𝑎) ，𝑟(𝑠) , 𝑎) )： 𝑡 时刻的状态，动作和奖励
+p 𝜋( ，𝜃：使用的策略，表示策略所使用的参数
+
+p 𝐺) ：累计奖励
+p 𝛼：步长
+                                                                                    20
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC
+COMPUTATION GRAPHS”，John Schulman. (2016)
+  策略梯度的缺点
+
+p 适合的步长在策略梯度中难以确定
+     • 采集到的数据的分布会随策略的更新而变化。
+     • 较差的步长产生的影响大。
+
+
+
+                            步长太大
+
+
+
+
+               新采集的                      更新的策
+               数据变坏                       略变差
+
+
+
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC   21
+COMPUTATION GRAPHS”，John Schulman. (2016)
+ 02
+TRPO
+
+
+
+       22
+  策略梯度的优化目标
+
+p 优化目标的两种形式
+     • 第一种：𝐽 𝜃 = 𝔼(∼*!(() ∑' 𝛾 ' 𝑟 𝑠' , 𝑎'
+
+     • 因为 𝑉 -! 𝑠 = 𝔼.∼-!(/) 𝑄 -! 𝑠, 𝑎           = 𝔼.∼-!(/) 𝔼(∼*!(() [∑/"0/,."0. ∑3
+                                                                                 '02 𝛾
+                                                                                       '42 𝑟(𝑠 , 𝑎 )] 。
+                                                                                              ' '
+
+     • 所以优化目标的第二种形式是： 𝐽 𝜃 = 𝔼/#∼*!(/#) [𝑉 -! 𝑠5 ]
+
+ 相关定义
+
+p 𝜏：轨迹
+p 𝑠. ：初始状态
+p 𝑠) ， 𝑎) ，𝑟(𝑠) , 𝑎) )： 𝑡 时刻的状态，动作和奖励
+p 𝜋( ：使用的策略
+
+p 𝜃：表示策略所使用的参数
+p 𝑄 !! 和 𝑉 !! ：策略 𝜋( 下的 𝑄 值与状态值函数
+
+                                                                                                23
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC
+COMPUTATION GRAPHS”，John Schulman. (2016)
+                                                                   𝐽 𝜃 = 𝔼3∼0!(3) ∑) 𝛾 ) 𝑟 𝑠) , 𝑎)
+  优化目标的优化量                                                         𝐽 𝜃 = 𝔼"#∼0!("#) [𝑉 !! 𝑠. ]
+
+
+   𝐽 𝜃 + − 𝐽 𝜃 = 𝐽(𝜃 + ) − 𝔼"#∼0("#) [𝑉 !! 𝑠. ]
+               = 𝐽(𝜃 + ) − 𝔼3∼0 " 3 𝑉 !! 𝑠.
+                                        !
+                                              5                     5
+             +                               D 𝛾 ) 𝑉 !! 𝑠) − D 𝛾 ) 𝑉 !! 𝑠)
+初始状态的分布 = 𝐽 𝜃 − 𝔼3∼0!" 3
+与𝜃无关                                         )4.                   )4$
+                                              5
+
+                   = 𝐽 𝜃 + + 𝔼3∼0 " 3 D 𝛾 ) (𝛾𝑉 !! 𝑠)*$ −𝑉 !! 𝑠) )
+                                        !
+                                             )4.
+                                    5                                    5
+
+                   = 𝔼3∼0 " 3 D 𝛾 ) 𝑟 𝑠) , 𝑎)          + 𝔼3∼0 " 3 D 𝛾 ) (𝛾𝑉 !! 𝑠)*$ −𝑉 !! 𝑠) )
+                            !                                  !
+                                   )4.                                   )4.
+                                    5
+  𝐽(𝜃 6 )的定义
+                   = 𝔼3∼0 " 3 D 𝛾 ) (𝑟 𝑠) , 𝑎) + 𝛾𝑉 !! 𝑠)*$ −𝑉 !! 𝑠) )
+                            !
+                                   )4.
+                                   5
+
+                   = 𝔼3∼0 " 3 [D 𝛾 ) 𝐴!! 𝑠) , 𝑎) ]             𝑄!! (𝑠) , 𝑎) )
+                            !
+                                  )4.
+不方便采样                                                   𝐴!! 𝑠) , 𝑎) = 𝑄!! 𝑠) , 𝑎) −𝑉 !! 𝑠)
+                                                                                                     24
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC
+COMPUTATION GRAPHS”，John Schulman. (2016)
+  使用重要性采样
+p 使用重要性采样（Importance Sampling）
+
+                         +
+                     𝐽 𝜃 −𝐽 𝜃                                              𝐴!! 𝑠) , 𝑎)
+                                       5                                   = 𝑄!! 𝑠) , 𝑎) −V !! 𝑠)
+                     = 𝔼3∼0 " 3 D 𝛾 ) 𝐴!! 𝑠) , 𝑎)
+                              !
+                                       )4.
+
+                     = D 𝔼"$∼0 " "$ [𝔼#$∼! " 𝑎) 𝑠) [𝛾 ) 𝐴!! (𝑠) , 𝑎) )]]
+                                   !             !
+                         )
+                                                   𝜋 " 𝑎) 𝑠) ) !
+                     = D 𝔼"$∼0 " "$ [𝔼#$∼!! 𝑎) 𝑠) [ (        𝛾 𝐴 ! (𝑠) , 𝑎) )]]
+                              !                    𝜋( 𝑎) 𝑠)
+                         )
+
+
+
+                              仍然是 𝑝("                        重要性采样
+                             （近似操作）
+
+
+
+                                                                                               25
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC
+COMPUTATION GRAPHS”，John Schulman. (2016)
+  忽略状态分布的差异
+
+p 当策略更新前后的变化较小时，可以令 𝑝( 𝑠) ≈ 𝑝( " 𝑠) 。
+
+     • 假设使用确定性策略，当 𝜋%$ (𝑠' ) ≠ 𝜋% 𝑠' 的概率小于𝜖时
+     • 或者假设使用随机策略，当𝑎6 ~𝜋%$ ⋅ 𝑠' ≠ 𝑎~ 𝜋% ⋅ |𝑠' 的概率小于𝜖时
+     • 𝑝%$ 𝑠' = 1 − 𝜖 ' 𝑝% 𝑠' + 1 − 1 − 𝜖 ' 𝑝789:;<= 𝑠'
+     •   𝑝%$ 𝑠' − 𝑝% 𝑠'      = 1 − 1 − 𝜖 ' |𝑝789:;<= 𝑠' − 𝑝% 𝑠' | ≤ 2 1 − 1 − 𝜖 ' ≤ 2𝜖𝑡
+
+
+
+                                                                         1 − 𝜖 ) ≥ 1 − 𝜖𝑡 for 𝜖 ∈ [0,1]
+
+
+
+                                                   ! " 𝑎) 𝑠)
+         𝐽 𝜃 + − 𝐽 𝜃 ≈ ∑) 𝔼"$∼0! "$ [𝔼#$∼!! 𝑎) 𝑠) [ !! 𝑎 𝑠 𝛾 ) 𝐴!! (𝑠) , 𝑎) )]]
+                                                                 !   )     )
+
+
+
+
+                                                                                                  26
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC
+COMPUTATION GRAPHS”，John Schulman. (2016)
+  约束策略的变化
+
+p 使用KL散度约束策略更新的幅度
+                                                               𝜋(" 𝑎) 𝑠) ) !
+                 𝜃 + ← arg max  D 𝔼 "$ ∼0! "$ [𝔼 #$ ∼!! 𝑎) 𝑠) [          𝛾 𝐴 ! (𝑠) , 𝑎) )]]
+                            ( "                                 𝜋( 𝑎) 𝑠)
+                                    )
+                 such that 𝔼"$∼0! "$ [𝐷67 𝜋(" 𝑎) 𝑠) ∥ 𝜋( 𝑎) 𝑠) ] ≤ 𝜖
+
+p 可以使用基于泰勒展开和共轭梯度的求解方法（见动手学强化学习11.3节）
+
+p 实际多使用constraint violate as penalty
+
+                                                      𝜋(" 𝑎) 𝑠) ) !
+       𝜃 + ← arg max       D 𝔼"$∼0! "$ [𝔼#$∼!! 𝑎) 𝑠) [          𝛾 𝐴 ! (𝑠) , 𝑎) )]]
+                  ("                                   𝜋( 𝑎) 𝑠)
+                             )
+                                        −𝜆(𝐷67 (𝜋(" 𝑎) 𝑠) ∥ 𝜋( 𝑎) 𝑠) ) − 𝜖)
+
+     1. 优化上式，更新𝜃 6
+     2. 更新 𝜆 ← 𝜆 + α(𝐷>? (𝜋%$ 𝑎' 𝑠' ∥ 𝜋% 𝑎' 𝑠' ) − 𝜖)
+“OPTIMIZING EXPECTATIONS: FROM DEEP REINFORCEMENT LEARNING TO STOCHASTIC
+COMPUTATION GRAPHS”，John Schulman. (2016)
+                                                                                          27
+http://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-9.pdf
+TRPO的原理
+
+
+
+
+   Gradient Ascent   Optimization in Trust Region
+
+                                                    28
+ 03
+策略改进的
+单调性保证
+
+
+
+        29
+  策略改进的单调性保证
+
+                              8#9                                             4𝜖𝛾
+        𝐽 𝜃 + ≥ 𝐿( 𝜃 + − 𝐶 Z 𝐷67  𝜃, 𝜃 + , where 𝐶 =                               , 𝜖 = max |𝐴! (𝑠, 𝑎)|
+                                                                             1−𝛾 ,       ",#
+
+
+
+
+                                                         𝜋(" 𝑎) 𝑠) ) !
+           𝐿(   𝜃+    = 𝐽 𝜃 + D 𝔼"$∼0! "$ [𝔼#$∼!! 𝑎) 𝑠) [          𝛾 𝐴 ! (𝑠) , 𝑎) )]]
+                                                          𝜋( 𝑎) 𝑠)
+                                      )
+
+
+
+
+                     𝐽(𝜃 + )
+
+
+
+
+“Advanced Policy Gradient Methods: Natural Gradient, TRPO, and More ”, John Schulman. (2017)               30
+ 04
+实验结果
+
+
+
+       31
+  训练曲线
+
+
+
+
+                       Single path                                 Vine
+
+
+
+
+“Trust Region Policy Optimization”, John Schulman, et al. (2017)          32
+  结果比较
+
+
+
+
+“Trust Region Policy Optimization”, John Schulman, et al. (2017)   33
+ 推荐阅读          PPO     https://arxiv.org/abs/1707.06347
+
+p TRPO的不足
+  • 近似带来误差
+  • 求解约束优化问题的困难
+p PPO算法
+  • 理论更简洁，操作更简单，实验效果更好
+  • 推荐阅读 Proximal Policy Optimization Algorithms,
+    John Schulman, et al. (2017)
+
+
+
+
+                                                          34
+近端策略优化
+Proximal Policy Optimization
+讲师：张伟楠 – 上海交通大学
+回顾TRPO
+p TRPO使用KL散度约束策略更新的幅度
+            +
+                                                  𝜋(" 𝑎) 𝑠) ) !
+          𝜃 ← arg max  D 𝔼"$∼0! "$ [𝔼#$∼!! 𝑎) 𝑠) [          𝛾 𝐴 ! (𝑠) , 𝑎) )]]
+                   ( "                             𝜋( 𝑎) 𝑠)
+                          )
+          such that 𝐷67 (𝜋(" 𝑎) 𝑠) ∥ 𝜋( 𝑎) 𝑠) ) ≤ 𝜖
+
+  • 使用constraint violate as penalty
+
+                                                    𝜋(" 𝑎) 𝑠) ) !
+        𝜃 + ← arg max    D 𝔼"$∼0! "$ [𝔼#$∼!! 𝑎) 𝑠) [          𝛾 𝐴 ! (𝑠) , 𝑎) )]]
+                  ("                                 𝜋( 𝑎) 𝑠)
+                          )
+                                 −𝜆(𝐷67 (𝜋(" 𝑎) 𝑠) ∥ 𝜋( 𝑎) 𝑠) ) − 𝜖)
+
+       1. 优化上式，更新𝜃 6
+       2. 更新𝜆 ← 𝜆 + α(𝐷>? (𝜋%$ 𝑎' 𝑠' ∥ 𝜋% 𝑎' 𝑠' ) − 𝜖)
+
+
+
+ TRPO的不足                p 重要性比例带来的大方差
+                        p 求解约束优化问题的困难
+                                                                                   36
+  PPO: Proximal Policy Optimization
+ PPO在TRPO基础上的改进
+1. 截断式优化目标
+
+       conservative                                        𝜋( 𝑎) 𝑠)
+                                             ^)
+                                    𝐿;<= 𝜃 = 𝔼                        𝐴_ ) = 𝔼
+                                                                             ^ ) 𝑟) 𝜃 𝐴_ )
+      policy iteration                                    𝜋(%&' 𝑎) 𝑠)
+
+                                              ^ ) min 𝑟) 𝜃 𝐴_ ) , clip(𝑟) 𝜃 , 1 − 𝜖, 1 + 𝜖)𝐴_ )
+                                    𝐿;7=< 𝜃 = 𝔼
+
+
+                                                                                  构建下界
+                                                                                  𝐿;7=< 𝜃 ≤ 𝐿;<= 𝜃
+
+
+                                                                                  在𝑟 = 1附近相等
+                                                                                    𝐿;7=< 𝜃 = 𝐿;<= 𝜃
+
+
+Proximal Policy Optimization Algorithms, John Schulman, et al. (2017)                                  37
+  PPO: Proximal Policy Optimization
+ PPO在TRPO基础上的改进
+1. 截断式优化目标
+
+       conservative                                        𝜋( 𝑎) 𝑠)
+                                             ^)
+                                    𝐿;<= 𝜃 = 𝔼                        𝐴_ ) = 𝔼
+                                                                             ^ ) 𝑟) 𝜃 𝐴_ )
+      policy iteration                                    𝜋(%&' 𝑎) 𝑠)
+
+                                              ^ ) min 𝑟) 𝜃 𝐴_ ) , clip(𝑟) 𝜃 , 1 − 𝜖, 1 + 𝜖)𝐴_ )
+                                    𝐿;7=< 𝜃 = 𝔼
+
+2. 优势函数𝐴_ ) 选用多步时序差分
+
+                       𝐴_ ) = −𝑉 𝑠) + 𝑟) + 𝛾𝑟)*$ + ⋯ + 𝛾 >?)*$ 𝑟>?$ + 𝛾 >?) 𝑉(𝑠> )
+
+      •     在每次迭代中，并行𝑁个actor收集𝑇步经验数据
+      •     计算每步的𝐴L ' 和𝐿@?AB 𝜃 ，构成mini-batch
+      •     更新参数𝜃，并更新𝜃CDE ← 𝜃
+
+
+Proximal Policy Optimization Algorithms, John Schulman, et al. (2017)                             38
+  PPO: Proximal Policy Optimization
+ PPO在TRPO基础上的改进
+3. 自适应的KL惩罚项参数
+                                     𝜋( 𝑎) 𝑠)
+                     ^)
+          𝐿67<@A 𝜃 = 𝔼                          𝐴_ ) − 𝛽KL[𝜋(%&' ⋅ 𝑠) |𝜋( ⋅ 𝑠) ]
+                                    𝜋(%&' 𝑎) 𝑠)
+
+
+      动态调整𝛽方法
+
+      •              ^ ) KL 𝜋(
+           计算KL值 𝑑 = 𝔼             ⋅ 𝑠) 𝜋( ⋅ 𝑠)
+                               %&'
+
+             a) 如果𝑑 < 𝑑:;FG/1.5，更新𝛽 ← 𝛽/2
+             b) 如果𝑑 > 𝑑:;FG×1.5，更新𝛽 ← 𝛽×2
+
+
+
+          注：这里1.5和2是经验参数，算法效能和它们并不是很敏感
+
+
+Proximal Policy Optimization Algorithms, John Schulman, et al. (2017)              39
+   PPO实验对比
+
+
+
+
+  •   7个连续控制的环境
+  •   3个random seed
+  •   每个算法跑100个
+      episode，跑21遍，做
+      平均值计算
+  •   最佳score归一化为1
+
+
+
+
+Proximal Policy Optimization Algorithms, John Schulman, et al. (2017)   40
+   PPO实验对比
+  •   在MuJoCo实验环境中的对比结果（训练100万步）
+
+
+
+
+Proximal Policy Optimization Algorithms, John Schulman, et al. (2017)   41
+PPO在ChatGPT中的使用
+
+
+
+
+                  42
+ 总结深度策略梯度方法
+• 相比价值函数学习最小化TD误差的目标，策略梯度方法直接优化策略价值的
+ 目标更加贴合强化学习本质目标
+
+• 分布式的actor-critic算法能够充分利用多核CPU资源采样环境的经验数据，
+ 利用GPU资源异步地更新网络，这有效提升了DRL的训练效率
+
+• 基于神经网络的策略在优化时容易因为一步走得太大而变得很差，进而下一轮
+ 产生很低质量的经验数据，进一步无法学习好
+
+• Trust Region一类方法限制一步更新前后策略的差距（用KL散度），进而对
+ 策略价值做稳步地提升
+
+• PPO在TRPO的基础上进一步通过限制importance ratio的range，构建优化
+ 目标的下界，进一步保证优化的稳定效果，是目前最常用的深度策略梯度算法
+
+
+                                               43
+THANK YOU
+

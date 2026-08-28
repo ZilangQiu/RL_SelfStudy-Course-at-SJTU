@@ -1,0 +1,848 @@
+强化学习2024
+第4节
+涉及知识点：
+SARSA、Q学习算法及其收敛性、多步自助法
+
+
+
+
+无模型控制方法
+张伟楠 – 上海交通大学
+2024年上海交通大学ACM班强化学习课程大纲
+
+ 强化学习基础部分         强化学习前沿部分
+    （中文课件）            （英文课件）
+
+1. 强化学习、探索与利用    9. 基于模型的深度强化学习
+2. MDP和动态规划     10. 离线强化学习
+3. 值函数估计        11. 模仿学习
+4. 无模型控制方法      12. 多智能体强化学习基础
+5. 参数化的值函数和策略   13. 多智能体强化学习前沿
+6. 规划与学习        14. 基于扩散模型的强化学习
+7. 深度强化学习价值方法   15. AI Agent与决策大模型
+8. 深度强化学习策略方法   16. 技术交流与回顾
+
+                                 2
+从知道什么是好的，到如何做好行动
+p 从知道什么是好的：估计𝑉 ! (𝑠" )
+
+          𝑉 𝑠" ← 𝑉 𝑠" + 𝛼 𝑔" − 𝑉 𝑠"
+
+          𝑉 𝑠" ← 𝑉 𝑠" + 𝛼 𝑟" + 𝛾𝑉 𝑠"#$ − 𝑉 𝑠"
+
+p 基于𝑉函数，如何选择好的行动？
+                                            状态𝑠，执行动作𝑎
+                                            观测到奖励𝑟
+    𝜋 𝑠 = arg max 4 𝑃(% 𝑠 * 𝑉(𝑠 * )
+               %∈'
+                     (! ∈)                  转移到下一个状态𝑠′
+                     需要知道环境模型
+
+p 基于𝑄函数，如何选择好的行动？                           状态𝑠′，执行动作𝑎′
+
+     𝜋 𝑠 = arg max 𝑄 𝑠, 𝑎
+                %∈'
+  • 因此，估计𝑄函数对直接做行动（控制）有直接的作用                              3
+SARSA
+讲师：张伟楠 – 上海交通大学
+SARSA
+p 对于当前策略执行的每个（状态-动作-奖励-状态-动作）元组
+
+
+                       状态𝑠，执行动作𝑎
+                       观测到奖励𝑟
+                       转移到下一个状态𝑠′
+
+
+                       状态𝑠′，执行动作𝑎′
+
+
+
+p SARSA更新状态-动作值函数为
+
+        𝑄 𝑠, 𝑎 ← 𝑄 𝑠, 𝑎 + 𝛼(𝑟 + 𝛾𝑄 𝑠 * , 𝑎* − 𝑄(𝑠, 𝑎))
+
+
+                                                         5
+使用SARSA的在线策略控制
+
+
+
+
+p 每个时间步长：
+
+ • 策略评估：SARSA 𝑄 𝑠, 𝑎 ← 𝑄 𝑠, 𝑎 + 𝛼 𝑟 + 𝛾𝑄 𝑠 ! , 𝑎! − 𝑄 𝑠, 𝑎
+
+ • 策略改进：ε-greedy策略改进
+                                                             6
+ SARSA算法
+
+
+
+
+注：在线策略时序差分控制（on-policy TD control）使用当前策略进行动作
+采样。即，SARSA算法中的两个“A”都是由当前策略选择的
+
+                                               7
+SARSA示例：Windy Gridworld
+
+
+
+
+p 每步的奖励 = -1，直到智能体抵达目标网格
+
+p 无折扣因子
+
+                           8
+SARSA示例：Windy Gridworld
+
+
+
+
+注意：随着训练的进行，SARSA策略越来越快速地抵达目标
+                               9
+Q 学习算法及其收敛性
+讲师：张伟楠 – 上海交通大学
+目录         01 Q 学习
+
+Contents   02 收敛性证明
+
+
+
+
+                      11
+ 01
+Q 学习
+
+
+
+       12
+Q 学习
+p 学习状态-动作值函数 𝑄 𝑠, 𝑎 ∈ ℝ，不直接优化策略
+
+p 一种离线策略（off-policy）学习方法
+
+
+                 策略函数，一般是给定的策略，𝜇 ⋅∣ 𝑠" ∈ ℝ|'|
+
+                      %
+                                                   动作空间，𝑎 ∼ 𝐴
+         𝑄 𝑠" , 𝑎" = - 𝛾 " 𝑟 𝑠" , 𝑎" , 𝑎" ∼ 𝜇 𝑠"
+                     "#$
+
+
+               奖励函数，𝑟 𝑠" , 𝑎" ∈ ℝ
+
+
+         迭代式：𝑄 𝑠" , 𝑎" = 𝑟 𝑠" , 𝑎" + 𝛾𝑄 𝑠"() , 𝑎"()
+
+
+                                                           13
+离线策略学习
+什么是离线策略学习
+
+p 目标策略 𝜋(𝑎|𝑠) 进行值函数评估（𝑉 ! (𝑠)或𝑄 ! (𝑠, 𝑎)）
+
+p 行为策略 𝜇 𝑎 𝑠 收集数据： 𝑠$ , 𝑎$ , 𝑟$ , 𝑠+ , 𝑎+ , 𝑟+ , … , 𝑠, ~𝜇
+
+为什么使用离线策略学习
+p 平衡探索（exploration）和利用（exploitation）
+
+p 通过观察人类或其他智能体学习策略
+
+p 重用旧策略所产生的经验
+
+p 遵循探索策略时学习最优策略
+
+p 遵循一个策略时学习多个策略
+
+p 在剑桥MSR研究时的一个xbox music的例子
+    • Collective Noise Contrastive Estimation for Policy Transfer Learning. AAAI 2016
+                                                                                        14
+Q 学习
+p 使用数据片段(𝑠" , 𝑎" , 𝑟" , 𝑠"#$ )无需重要性采样（为什么？）
+
+p 根据行为策略选择动作 𝑎" ~𝜇(> |𝑠" )
+
+                *
+p 根据目标策略选择后续动作 𝑎"#$ ~𝜋(> |𝑠"#$ )
+                                   !
+  • 目标𝑄⋆ 𝑠" , 𝑎" = 𝑟" + 𝛾𝑄 𝑠"() , 𝑎"()
+
+p 更新𝑄(𝑠" , 𝑎" )的值以逼近目标状态-动作值
+                                             *
+   𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼 𝑟" + 𝛾𝑄 𝑠"#$ , 𝑎"#$ − 𝑄 𝑠" , 𝑎"
+
+
+                                   策略𝜋的动作，而非策略𝜇
+
+
+
+
+                                                               15
+使用 Q 学习的离线策略控制
+p 允许行为策略和目标策略都进行改进
+
+p 目标策略𝜋是关于𝑄(𝑠, 𝑎)的贪心策略
+
+                  𝜋 𝑠"#$ = arg max
+                                !
+                                   𝑄(𝑠"#$ , 𝑎′)
+                                  %
+
+p 行为策略𝜇是关于𝑄(𝑠, 𝑎)的ε-greedy策略
+
+p Q-学习目标函数可以简化为
+                    *                                       *
+    𝑟" + 𝛾𝑄 𝑠"#$ , 𝑎"#$ = 𝑟" + 𝛾𝑄(𝑠"#$ , arg max
+                                              !
+                                                 𝑄 𝑠"#$ , 𝑎"#$ )
+                                            %"#$
+                                                 *
+                        = 𝑟" + 𝛾 max
+                                  !
+                                      𝑄 𝑠"#$ , 𝑎"#$
+                                 %"#$
+
+p Q-学习更新方式
+
+                                                  *
+  𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼(𝑟" + 𝛾 max
+                                    !
+                                       𝑄 𝑠"#$ , 𝑎"#$ − 𝑄 𝑠" , 𝑎" )
+                                   %"#$
+                                                                     16
+Q 学习控制算法
+
+                    状态𝑠，执行动作𝑎
+                    观测到奖励𝑟
+
+                    转移到下一状态𝑠′
+
+
+                                              ! !
+                        状态𝑠′，执行动作 arg max
+                                       !
+                                          𝑄 𝑠  ,𝑎
+                                             +
+
+ 𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼(𝑟"#$ + 𝛾 max 𝑄 𝑠    , 𝑎 * − 𝑄 𝑠 ,𝑎 )
+                                     !     "#$            " "
+                                    %
+
+p 定理：Q-学习控制收敛到最优状态-动作值函数
+
+                      𝑄 𝑠, 𝑎 → 𝑄∗(𝑠, 𝑎)
+
+
+
+
+                                                                  17
+Q 学习控制算法
+
+                     状态𝑠，执行动作𝑎
+                     观测到奖励𝑟
+
+                     转移到下一状态𝑠′
+
+
+                                               ! !
+                         状态𝑠′，执行动作 arg max
+                                        !
+                                           𝑄 𝑠  ,𝑎
+                                             +
+
+ 𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼(𝑟"#$ + 𝛾 max 𝑄 𝑠    , 𝑎 * − 𝑄 𝑠 ,𝑎 )
+                                     !     "#$            " "
+                                    %
+
+p 为什么不需要重要性采样？
+ • 使用了状态-动作值函数而不是使用状态值函数
+ • 使用数据片段(𝑠" , 𝑎" , 𝑟" , 𝑠"() )
+
+
+
+                                                                  18
+ 02
+收敛性证明
+ (思路)
+
+
+
+        19
+   Q 学习的收敛性
+
+    收缩算子（contraction operator）
+
+
+  p 𝑄 𝑠, 𝑎 = 𝑟 𝑠, 𝑎 + 𝛾 max 𝑄 𝑠 * , 𝑎′
+                         !                     %
+
+
+  p 定义 𝐻 算子：𝐻𝑄 = 𝑟 𝑠, 𝑎 + 𝛾𝔼(! ∼/ ⋅|(,% [ max 𝑄 𝑠 * , 𝑎′ ]
+                                           !                                           %
+
+  p 最优值函数 𝑄 ⋆ 是 𝐻 的不动点，意味着：𝑄 ⋆ = 𝐻𝑄 ⋆
+
+
+
+
+Melo, Francisco S. "Convergence of Q-learning: A simple proof." Institute Of Systems
+                                                                                           20
+and Robotics, Tech. Rep (2001): 1-4.
+  Q 学习的收敛性
+  p 直接从Q函数证明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       <latexit sha1_base64="W+tPP+yWn+7z9AR5MDp5CO6Xb/A=">AAACSHicbVDNT9swHHW68bHyVeC4i7UKtQhUJQgBFyRglx5bjQJSE0W/uE5rYTuR7SCqLH8eF4677W/gssOmabc5aQ98PcnS03vvZ/v3opQzbVz3p1P78HFhcWn5U31ldW19o7G5daWTTBE6IAlP1E0EmnIm6cAww+lNqiiIiNPr6PZr6V/fUaVZIi/NNKWBgLFkMSNgrBQ2wrYvwEyiOO8W/d223oddfIp9nYkw1y2fSfytwGlbt76Xlh+x8VDNUnvYH4MQgO0F92EOVfi8wH0b3odWlQ3qYaPpdtwK+C3x5qSJ5uiFjR/+KCGZoNIQDloPPTc1QQ7KMMJpUfczTVMgtzCmQ0slCKqDvCqiwDtWGeE4UfZIgyv1+UQOQuupiGyy3Fq/9krxPW+YmfgkyJlMM0MlmT0UZxybBJet4hFTlBg+tQSIYvavmExAATG2+7IE7/XKb8nVQcc76hz2D5tnF/M6ltFn9AW1kYeO0Rnqoh4aIIIe0BP6jf44j84v56/zbxatOfOZbfQCtdp/Ov+t2A==</latexit>
+
+
+
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               X                     ⇥                                            ⇤
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          0                                           0       0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  (HQ)(s, a) =                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        p(s |s, a) r(s, a) + max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               Q(s , a )
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      a 2A
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              s0 2S
+          kHQ1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            HQ2 k1
+           <latexit sha1_base64="W68r/VpgE0UFx9jTA0LPzOv2fB8=">AAAEZHicnVNLb9QwEHY3gZalwC4VJyRksaLZinaVrKrCBamUS4+tYNtKcRQ5Xie1mhexU7Ek+ZPcOHLhd+AkRtp2H4eOZGke38w3Hs14aci4MM3fGx1Nf/R4c+tJ9+n2s+cvev2XFzzJM0InJAmT7MrDnIYsphPBREiv0oziyAvppXfzpY5f3tKMsyT+JmYpdSIcxMxnBAvpcvudn7uoRBEW155fnFbnrgUP4Lw9RqVbIBb7YlYh1N39VEd/uAXfxxVEJywoIeJ5JB2GRMGvFUyH3ChleA8ijwV2Nmz09xAFOIqwSscN+nMFJaPE72NjTxIr7MFK7Fhh68pOS7/YlMpd35u9tpGVxHOkKKTfl/Gum0YJH0bbJj+E9T/WqOsYFSwVY2PWnC2JMldPc+WvynZn7m4KVHVU8nKM2xuYI7MRuKhYShkAJWdu7xeaJiSPaCxIiDm3LTMVToEzwUhIqy7KOU0xucEBtaUa44hyp2iOpILvpGcK/SSTLxaw8c5nFDjifBZ5ElmvP78fq53LYnYu/I9OweI0FzQmLZGfh1AksL44OGUZJSKcSQWTjMleIbnGGSZC3mVXDsG6/+VF5WI8so5Gh+eHg+MTNY4t8Bq8BUNggQ/gGJyCMzABpPNH29R6Wl/7q2/rO/qrFtrZUDk74I7ob/4BaW9V2w==</latexit>
+
+
+
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          X            ⇥                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  ⇤
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = max   p(s0 |s, a) r(s, a) + max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      Q1 (s0 , a0 )                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            r(s, a)          max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    Q2 (s0 , a0 )
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       s,a                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         a 2A                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         a 2A
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             s0 2S
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               X
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = max             p(s0 |s, a)[max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      Q 1 (s 0 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              ,a )                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    Q 2 (s 0 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            , a )]
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       s,a                       a 2A                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           a 2A
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              s0 2S
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              X
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     max            p(s0 |s, a) max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     Q 1 (s 0 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ,a )                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    Q 2 (s 0 0
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            ,a )
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       s,a                       a 2A                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           a 2A
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             s0 2S
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              X
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     max            p(s0 |s, a) max
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 00 00
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |Q 1 (s 00 00
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 ,a )                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             Q2 (s00 , a00 )|
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       s,a                      s ,a
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             s0 2S
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              X
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = max            p(s0 |s, a)kQ1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             Q2 k1
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       s,a
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             s0 2S
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    = kQ1       Q2 k1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   kHQ1                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             HQ2 k1  kQ1                      Q 2 k1
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        <latexit sha1_base64="HSoCau3wU8YZSKa5bVll2ekBkas=">AAACOHicbVBLSwMxGMz6rPVV9eglWBQvlt1S1GPRS2+2YB/QlCWbZmswya5JVijb/iwv/gxv4sWDIl79BaaPQ20dCEzmm49kJog508Z1X52l5ZXVtfXMRnZza3tnN7e339BRogitk4hHqhVgTTmTtG6Y4bQVK4pFwGkzuL8ezZuPVGkWyVvTj2lH4J5kISPYWMnP3ZygARLY3AVhWhnWfA+ewdl7EQ38FDEZmv4QIk4fIOphITBEg4l5zuLn8m7BHQMuEm9K8mCKqp97Qd2IJIJKQzjWuu25semkWBlGOB1mUaJpjMk97tG2pRILqjvpOPgQHlulC8NI2SMNHKuzGykWWvdFYJ2jTHp+NhL/m7UTE152UibjxFBJJg+FCYcmgqMWYZcpSgzvW4KJYvavkNxhhYmxXWdtCd585EXSKBa880KpVsqXr6Z1ZMAhOAKnwAMXoAwqoArqgIAn8AY+wKfz7Lw7X873xLrkTHcOwB84P78kAawD</latexit>
+
+
+
+
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             动手学强化学习-Q learning收敛性证明：
+Melo, Francisco S. "Convergence of Q-learning: A simple                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   21
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             https://hrl.boyuai.com/chapter/1/%E6%97%B6%E5%BA%8F%E5
+proof." Institute Of Systems and Robotics, Tech. Rep (2001): 1-4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            %B7%AE%E5%88%86%E7%AE%97%E6%B3%95
+SARSA与Q 学习对比实验
+                         SARSA
+p 悬崖边行走（Cliff-walking）
+
+  • 无折扣的奖励               Q-学习
+
+  • 片段式的任务
+
+  • 所有移动奖励 = -1
+
+  • 踏入悬崖区域会产生-100奖
+    励并将智能体送回开始处
+
+
+
+                         ɛ-贪心策略 ɛ=0.1
+p 为什么会有图示结果？
+
+
+
+
+                                        22
+多步自助法
+讲师：张伟楠 – 上海交通大学
+           01 多步时序差分预测
+
+目录         02 多步Sarsa
+
+Contents   03   使用重要性采样的多步离线学习法
+
+
+           04 多步备份树算法
+
+
+
+                              24
+  01
+多步时序差分
+  预测
+
+
+
+         25
+回顾：动态规划（DP）和时序差分（TD）的关系
+                       完全反向传播(DP)          采样反向传播(TD)
+                            𝑉! 𝑠 ← 𝑠            𝑠, 𝑎
+状态值函数的                                           𝑟
+                                  𝑎
+  贝尔曼                       𝑟
+                                                 𝑠′
+
+ 期望方程            𝑉 ! 𝑠′ ← 𝑠′                    𝑠 # , 𝑎′
+
+   𝑉 , (𝑠)             迭代的策略评估             时序差分学习
+                         𝑄 ! 𝑠, 𝑎 ← 𝑠, 𝑎        𝑠, 𝑎
+状态-动作值函                           𝑟              𝑟
+
+数的贝尔曼期                          𝑠′               𝑠′
+
+  望方程                                           𝑠 # , 𝑎′
+              𝑄 ! 𝑠′, 𝑎 ← 𝑠′, 𝑎
+  𝑄, (𝑠, 𝑎)              𝑄 − 策略迭代            SARSA
+                         𝑄 ∗ 𝑠, 𝑎 ← 𝑠, 𝑎        𝑠, 𝑎
+状态-动作值函                                𝑟         𝑟
+ 数的贝尔曼                            𝑠′             𝑠′
+
+  最优方程                                                 𝑠 # , 𝑎′
+              𝑄 ∗ 𝑠′, 𝑎 ← 𝑠′, 𝑎
+  𝑄∗ (𝑠, 𝑎)
+                         𝑄 − 价值迭代            𝑄学习                  26
+回顾：动态规划（DP）和时序差分（TD）的关系
+
+       完全反向传播(DP)                                采样反向传播(TD)
+
+         迭代的策略评估                                   时序差分学习
+                                                           .
+      𝑉 𝑠 ← 𝔼 𝑅 + 𝛾𝑉 𝑆 ! 𝑠                       𝑉 𝑠 ← 𝑟 + 𝛾𝑉(𝑠′ )
+
+
+           𝑄 − 策略迭代                                    SARSA
+                                                           .
+   𝑄 𝑠, 𝑎 ← 𝔼 𝑅 + 𝛾𝑄 𝑆 ! , 𝐴′ 𝑠, 𝑎             𝑄 𝑠, 𝑎 ← 𝑟 + 𝛾𝑄(𝑠 ! , 𝑎′)
+
+
+           𝑄 − 价值迭代                                        𝑄学习
+                                                       .
+ 𝑄 𝑠, 𝑎 ← 𝔼   𝑅 + 𝛾 max  𝑄(𝑆 ! , 𝑎′) 𝑠, 𝑎     𝑄 𝑠, 𝑎 ← 𝑟 + 𝛾 max
+                                                              !
+                                                                 𝑄(𝑠 ! , 𝑎′)
+                     + !                                         +
+                                                   .
+                                            其中 𝑥 ← 𝑦 ≡ 𝑥 ← 𝑥 + 𝛼(𝑦 − 𝑥)
+
+                                                                               27
+回顾：蒙特卡洛方法&时序差分法
+
+蒙特卡洛方法
+
+   𝑉 𝑠E ← 𝑉 𝑠E + 𝛼 𝑔E − 𝑉 𝑠E
+        𝑔E = 𝑟E + 𝛾𝑟EFG + ⋯ 𝛾 HIE 𝑟H
+
+时序差分法
+
+
+   𝑉 𝑠E ← 𝑉 𝑠E + 𝛼 𝑟E + 𝛾𝑉 𝑠EFG − 𝑉 𝑠E
+
+        有没有方法介于两者之间？
+
+                                         28
+  多步时序差分预测
+
+
+        𝑉 𝑠"                              𝑉 𝑠"
+         𝑟"
+      𝑉 𝑠"()
+
+
+
+                                           𝑔"
+
+
+
+
+Reinforcement Learning: An Introduction
+                                                 29
+Richard S.Sutton and Andrew G.Barto
+  多步时序差分预测
+
+
+
+
+Reinforcement Learning: An Introduction   30
+Richard S.Sutton and Andrew G.Barto
+𝑛 步累计奖励
+p 考虑下列 𝑛 步累计奖励，𝑛 = 1,2, … , ∞
+
+ 𝑛=1         （TD）            𝑔"
+                               ())
+                                        = 𝑟" + 𝛾𝑉(𝑟"() )
+                                  (1)
+ 𝑛=2                          𝑔"        = 𝑟" + 𝛾𝑟"() + 𝛾 1 𝑉(𝑠"(1 )
+
+   ⋮                                    ⋮
+                               (2)
+ 𝑛=∞         （MC）            𝑔"         = 𝑟" + 𝛾𝑟"() + ⋯ + 𝛾 %3" 𝑟%
+
+              (5)
+p 定义 𝑛 步累计奖 𝑔"      = 𝑟" + 𝛾𝑟"#$ + ⋯ + 𝛾 57$ 𝑟"#57$ + 𝛾 5 𝑉(𝑠"#5 )
+
+                                             5
+p 𝑛 步时序差分学习 𝑉 𝑠" ← 𝑉 𝑠" + 𝛼(𝑔"                   − 𝑉(𝑠" ))
+
+                                             2
+                               1
+
+                                                                      31
+随机游走的例子里使用 𝑛 步时序差分
+随机游走
+
+
+
+
+p 每个片段都从中间状态 𝐶 开始。
+
+p 每一时刻都有均等的概率向左走或者向右走。
+
+p 到最左侧或者最右侧时，片段结束。
+
+p 如果走到最右侧，得到的奖励为1；如果走到最左侧，得到的奖
+
+ 励为0。
+
+
+                                 32
+  多步时序差分法的表现
+
+
+
+
+拥有19个状态的随
+机游走游戏中，在
+10个片段(episode)
+结束时的RMS误差
+
+
+
+
+ Reinforcement Learning: An Introduction
+ Richard S.Sutton and Andrew G.Barto       33
+平均 𝑛 步累计奖励
+p 我们可以进一步对不同 𝑛 下的 𝑛 步累计奖励求平均值
+
+p 例如，求 2 步和 3 步时的平均累计奖励
+
+              1 (+) 1 (8)
+                𝑔 + 𝑔
+              2     2
+
+
+
+p 上式结合两种不同时间步长的信息
+                            1
+p 我们是否能够结合所有不同时间步长的信息呢？     2
+
+                                1
+                                2
+
+
+                                    34
+使用平均 𝑛 步累计奖励的 𝐓𝐃 𝝀 算法
+                      TD 𝜆 , 𝜆 −累计奖励
+
+
+
+
+      1−𝜆
+
+
+              1−𝜆 𝜆
+
+
+                           1 − 𝜆 𝜆1
+
+                      1
+  1 + 𝜆 + 𝜆1 + ⋯ =                    1 − 𝜆 𝜆43)
+                     1−𝜆
+
+                                                   1 − 𝜆 𝜆%3"3)
+                                                                  35
+使用平均 𝑛 步累计奖励的 𝐓𝐃(𝝀) 算法
+
+   TD 𝜆 , 𝜆 − 累计奖励
+                     p 𝜆 − 累计奖励 𝑔"9 结合了所有 𝑛 步
+                                 (5)
+                       累计奖励 𝑔"
+
+                     p 使用权重 1 − 𝜆 𝜆57$
+
+                                       ;
+                                               (5)
+                         𝑔"9 = 1 − 𝜆 4 𝜆57$ 𝑔"
+                                       5:$
+
+                     p TD 𝜆
+ 2
+Σ5#$ 1 − 𝜆 𝜆" = 1
+                       𝑉 𝑠" ← 𝑉 𝑠" + 𝛼(𝑔"9 − 𝑉(𝑠" ))
+
+
+                                                       36
+使用平均 𝑛 步累计奖励的 𝐓𝐃 𝝀 算法
+
+
+
+
+                        &'!'%
+                                 (#)
+          𝑔!" = 1 − 𝜆    & 𝜆#'% 𝑔!     + 𝜆&'!'% 𝑔!
+                        #$%
+
+p 当 𝜆 = 1 时，𝑔!" = 𝑔! ，相当于蒙特卡洛方法
+
+                (%)
+p 当 𝜆 = 0 时，𝑔!" = 𝑔! ，相当于单步时序差分方法
+                                                     37
+  𝐓𝐃 𝝀 vs. 𝑛 步时序差分
+
+
+
+前10个片段
+(episode)
+ 结束时的
+  Offline
+RMS误差
+
+
+
+
+                19个状态的随机游走实验结果
+
+
+  p 在使用最佳的 𝛼 与 𝜆 值时，离线 𝜆 -累计奖励算法具有稍好一些
+
+    的实验结果
+                                         38
+  02
+多步Sarsa
+
+
+
+          39
+     多步Sarsa
+   p 𝑛 步的思想是否只能用在预测上？我们能不能把这种思想放在控制上？
+                将这种思想用在 Sarsa 上， 我们得到了 𝑛 步 Sarsa算法
+
+
+
+
+   𝑄 𝑠" , 𝑎"
+      𝑟"
+𝑄 𝑠"() , 𝑎"()
+
+
+
+
+                                                     40
+多步Sarsa
+
+p 类似与 𝑛 步TD，我们有：
+
+   𝑔":"#5 = 𝑟" + 𝛾𝑟"#$ + ⋯ + 𝛾 57$ 𝑟"#57$ + 𝛾 5 𝑄(𝑠"#5 , 𝑎"#5 )
+
+                              其中 𝑛 ≥ 1, 0 ≤ 𝑡 < 𝑇 − 𝑛
+
+
+            𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼[𝑔":"#5 − 𝑄 𝑠" , 𝑎" ]
+
+                                     其中 0 ≤ 𝑡 < 𝑇 − 𝑛
+
+
+
+
+                                                                  41
+ 多步Sarsa的例子
+
+
+
+
+Reinforcement Learning: An Introduction
+Richard S.Sutton and Andrew G.Barto       42
+   03
+使用重要性采样的
+ 多步离线学习法
+
+
+
+
+           43
+回顾：采用重要性采样的离线学习
+
+p 在离线学习的场景下，往往会有两个策略：
+   • 𝜋: 通常是对于目前的动作值估计函数的一个贪婪策略（也有可能是一个
+     随机策略）
+   • 𝑏: 用来收集数据的，更有探索性的一个策略（常用 𝜖-greedy 来实现）
+
+
+
+
+p 由于收集数据的策略和我们要实际优化的策略并不是同一个策略，我
+ 们需要加上一项修正（以值函数为例）：
+
+                        𝜋(𝑎" |𝑠" )
+               Δ𝑉 * =              Δ𝑉
+                        𝑏(𝑎" |𝑠" )
+
+
+
+
+                                          44
+回顾：采用重要性采样的离线学习
+
+p 在重要性采样的角度对值函数的推导：
+                                      𝑝 𝑠𝜋                     𝑝 𝑠𝜋
+ 𝔼6~, 𝑓 𝑠   = ∫ 𝑝 𝑠 𝜋 𝑓 𝑠 𝑑𝑠 = ∫           𝑝 𝑠 𝑏 𝑓 𝑠 𝑑𝑠 = 𝔼6~8      𝑓 𝑠
+                                      𝑝 𝑠𝑏                     𝑝 𝑠𝑏
+
+                                                 93)
+     𝑃 𝑎" , 𝑠"() , 𝑎"() , … , 𝑠9 𝑠" , 𝑎":9 ~𝑏 = Π;#" 𝑏 𝑎; 𝑠; 𝑝 𝑠;() 𝑠; , 𝑎;
+                                                 93)
+     𝑃 𝑎" , 𝑠"() , 𝑎"() , … , 𝑠9 𝑠" , 𝑎":9 ~𝜋 = Π;#" 𝜋 𝑎; 𝑠; 𝑝(𝑠;() |𝑠; , 𝑎; )
+             (4)
+            𝑔"     = 𝑟" + 𝛾𝑟"() + ⋯ + 𝛾 43) 𝑟"(43) + 𝛾 4 𝑉(𝑠"(4 )
+
+
+                                <=>(9,%3)) 𝜋 𝑎 𝑠
+                                              ; ;
+                     𝜌":9 = Y
+                                ;#"        𝑏 𝑎; 𝑠;
+
+                                                  4
+                   𝑉 𝑠" ← 𝑉 𝑠" + 𝛼𝜌":"(43) [𝑔"        − 𝑉(𝑠" )]
+                                                                                 45
+使用重要性采样的多步离线学习法
+
+
+
+                       <=>(9,%3)) 𝜋 𝑎 𝑠
+                                     ; ;
+            𝜌":9 = Y
+                       ;#"       𝑏 𝑎; 𝑠;
+
+
+p 对于状态值函数 𝑉 ：
+                                        4
+          𝑉 𝑠" ← 𝑉 𝑠" + 𝛼𝜌":"(43) [𝑔"       − 𝑉(𝑠" )]
+
+
+
+p 对于动作值函数 𝑄：
+
+                                               4
+       𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼𝜌":"(43) [𝑔"       − 𝑄 𝑠" , 𝑎" ]
+
+
+                                                                   46
+使用重要性采样的多步离线学习法
+
+
+
+
+            Sarsa 算法框架
+
+
+
+
+            计算重要性采样系数
+
+            计算 𝑛 步目标
+
+                更新 𝑄 函数
+
+                          47
+  04
+多步树回溯算法
+
+
+
+
+          48
+ 多步树回溯算法 (N-step Tree Backup Algorithm)
+
+p 是否存在一种不需使用重要性采样的离线算法？
+   • 𝑄学习和期望 Sarsa (expected Sarsa)
+
+p 我们可以将这种形式扩展到 𝑛 步，称之为多步树回溯算法。
+p 以 𝑛 = 3 为例子：                                𝑠% , 𝑎%
+                                              𝑟%
+                                                    𝑠%&'
+                                𝜋 𝐴 𝑠"()
+                                             𝑟%&' 𝑎%&'
+                                                   𝑠%&(
+                𝜋 𝑎"() 𝑠"() 𝜋(𝐴! |𝑠"(1 )
+                                             𝑟%&( 𝑎%&(
+                                                   𝑠%&)
+  𝜋 𝑎"() 𝑠"() 𝜋(𝑎"(1 |𝑠"(1 ) 𝜋(𝐴!! |𝑠"(@ )
+                                             3步树回溯         49
+ 多步树回溯算法推导
+p 对于 𝑛 = 1：        𝑔":"() = 𝑟" + 𝛾 - 𝜋 𝑎 𝑠"() 𝑄(𝑠"() , 𝑎)
+                                    +
+
+p 对于 𝑛 = 2：
+    𝑔":"(1 = 𝑟" + 𝛾 - 𝜋 𝑎 𝑠"() 𝑄(𝑠"() , 𝑎)
+                 +A+*+,
+
+
+              +𝛾𝜋 𝑎"() 𝑠"()     𝑟"() + 𝛾 - 𝜋 𝑎 𝑠"(1 𝑄(𝑠"(1 , 𝑎)
+                                          +
+
+         = 𝑟" + 𝛾 - 𝜋 𝑎 𝑠"() 𝑄 𝑠"() , 𝑎 + 𝛾𝜋 𝑎"() 𝑠"() 𝑔"():"(1
+                 +A+*+,
+
+p 推广到 𝑛 步：
+
+    𝑔":"(4 = 𝑟" + 𝛾 - 𝜋 𝑎 𝑠"() 𝑄 𝑠"() , 𝑎 + 𝛾𝜋 𝑎"() 𝑠"() 𝑔"():"(4
+                  +A+*+,
+
+              𝑄 𝑠" , 𝑎" ← 𝑄 𝑠" , 𝑎" + 𝛼(𝑔":"(4 − 𝑄(𝑠" , 𝑎" ))
+                                                                    50
+ 无模型强化学习总结
+• 无模型强化学习在黑盒环境下使用，往往具有更广的应用范围
+
+• 蒙特卡洛方法通过采样直接估计价值函数
+
+• 时序差分学习通过下一步的价值估计来更新当前一步的价值估计
+
+• 无模型强化学习的on-policy和off-policy算法区别
+  • SARSA、Q学习
+
+
+• 多步自助法可看作介于蒙特卡洛方法和单步时序差分方法之间的一种
+  方法
+
+
+• 讨论：无模型强化学习和基于模型的强化学习方法之间的对比
+
+                                     51
+THANK YOU
+

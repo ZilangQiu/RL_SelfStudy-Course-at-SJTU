@@ -1,0 +1,803 @@
+强化学习2024
+第7节
+涉及知识点：
+深度强化学习、深度Q网络、确定性策略梯度、
+深度确定性策略梯度、双价值函数策略延时更新
+
+
+
+
+深度强化学习
+张伟楠 – 上海交通大学
+ 课程回顾：基于表格的强化学习
+基于模型的动态规划
+p 值迭代 𝑉 𝑠 = 𝑅 𝑠 + max 𝛾 ∑$! ∈% 𝑃$! 𝑠 & 𝑉(𝑠′)
+                         !∈#
+p 策略迭代 𝜋 𝑠 = arg max ∑$! ∈% 𝑃$! 𝑠 & 𝑉(𝑠′)
+                        !∈#
+
+无模型的强化学习
+p 在线策略蒙特卡洛 𝑉 𝑠' ← 𝑉 𝑠' + 𝛼(𝐺' − 𝑉(𝑠' ))
+
+p 在线策略时序差分 𝑉 𝑠' ← 𝑉 𝑠' + 𝛼 𝑟'() + 𝛾𝑉 𝑠'() − 𝑉 𝑠'
+p 在线策略时序差分 SARSA学习
+  𝑄 𝑠' , 𝑎' ← 𝑄 𝑠' , 𝑎' + 𝛼(𝑟'() + 𝛾𝑄 𝑠'() , 𝑎'() − 𝑄 𝑠' , 𝑎' )
+p 离线策略时序差分 Q-学习
+  𝑄 𝑠' , 𝑎' ← 𝑄 𝑠' , 𝑎' + 𝛼(𝑟'() + 𝛾max
+                                     !
+                                       𝑄 𝑠'() , 𝑎′ − 𝑄 𝑠' , 𝑎' )
+                                      !
+
+                                                                   2
+ 课程回顾：价值和策略的近似逼近方法
+
+• 价值和策略的近似逼近方法是强化学习技术从‘玩具’ 走向‘现实’
+  的第一步，是深度强化学习的基础设置
+• 参数化的价值函数（𝑉* 𝑠 , 𝑄* (𝑠, 𝑎)）和策略𝜋+ (𝑎|𝑠)
+• 通过链式法则，价值函数的参数可以被直接学习
+                                             𝜕𝑉* 𝑠'
+         𝜙 ← 𝜙 + 𝛼 𝑟'() + 𝛾𝑉* 𝑠'() − 𝑉* 𝑠
+                           无梯度
+                                               𝜕𝜙
+
+• 通过likelihood-ratio方法，可以用advantage对策略的参数进行学习
+             𝜕𝐽(𝜃)       𝜕log𝜋+ 𝑎 𝑠 ,
+                   = 𝔼,"           𝑄 " (𝑠, 𝑎)
+              𝜕𝜃             𝜕𝜃
+                                       无梯度
+
+• Actor-critic框架同时学习了价值函数和策略，通过价值函数的Q（或
+  Advantage）估计，以策略梯度的方式更新策略参数
+
+                                                      3
+ 课程大纲
+
+     强化学习基础部分       强化学习前沿部分
+1.   强化学习、探索与利用    9. 基于模型的深度强化学习
+2.   MDP和动态规划     10. 离线强化学习
+3.   值函数估计        11. 模仿学习
+4.   无模型控制方法      12. 参数化动作空间
+5.   规划与学习        13. 多智能体强化学习基础
+6.   参数化的值函数和策略   14. 多智能体强化学习前沿
+7.   深度强化学习价值方法   15. 强化学习的应用
+8.   深度强化学习策略方法   16. 技术交流与回顾
+
+                                4
+2024年上海交通大学ACM班强化学习课程大纲
+
+ 强化学习基础部分         强化学习前沿部分
+    （中文课件）            （英文课件）
+
+1. 强化学习、探索与利用    9. 基于模型的深度强化学习
+2. MDP和动态规划     10. 离线强化学习
+3. 值函数估计        11. 模仿学习
+4. 无模型控制方法      12. 多智能体强化学习基础
+5. 规划与学习
+                13. 多智能体强化学习前沿
+6. 参数化的值函数和策略
+                14. 基于扩散模型的强化学习
+7. 规划与学习
+8. 深度强化学习价值方法   15. AI Agent与决策大模型
+9. 深度强化学习策略方法   16. 技术交流与回顾
+
+                                 5
+深度强化学习
+讲师：张伟楠 – 上海交通大学
+价值和策略近似
+  𝑉! (𝑠)   𝑄! (𝑠, 𝑎)    𝜋! (𝑎|𝑠)      𝑎
+
+
+
+
+   𝜃         𝜃             𝜃          𝜃
+
+
+
+
+  𝑠       𝑠  𝑎            𝑠           𝑠
+状态值函数和状态动作值函数近似        随机策略近似      确定性策略近似
+
+p 假如我们直接使用深度神经网络建立这些近似函数呢？
+
+                                          7
+    端到端强化学习
+
+ 标准（传统）
+ 计算机视觉
+
+
+    深度学习
+
+
+
+
+ 标准（传统）
+  强化学习
+
+
+
+深度强化学习
+
+
+深度强化学习使强化学习算法能够以端到端的方式解决复杂问题
+Slide from Sergey Levine. http://rail.eecs.berkeley.edu/deeprlcourse/static/slides/lec-1.pdf   8
+  深度强化学习
+p 深度强化学习
+       • 利用深度神经网络进行价值函数和策略近似
+       • 从而使强化学习算法能够以端到端的方式解决复杂问题
+
+
+
+
+Volodymyr Mnih, Koray Kavukcuoglu, David Silver et al. Playing Atari with Deep Reinforcement Learning. NIPS 2013
+workshop.
+                                                                                                                   9
+深度强化学习带来的关键变化
+
+         交互
+
+  智能体
+               动态环境          数据
+
+
+p 假如将深度学习（DL）和强化学习（RL）结合在一起会发生什么？
+ • 价值函数和策略现在变成了深度神经网络
+ • 相当高维的参数空间
+ • 难以稳定地训练
+ • 容易过拟合
+ • 需要大量的数据
+ • 需要高性能计算
+ • CPU（用于收集经验数据）和GPU（用于训练神经网络）之间的平衡
+ • …
+        这些新的问题促进着深度强化学习算法的创新          10
+深度强化学习的分类
+p 基于价值的方法
+
+ • 深度Q网络及其扩展
+
+p 基于确定性策略的方法
+
+ • 确定性策略梯度（DPG），DDPG，TD3
+
+
+
+
+p 基于随机策略的方法
+
+ • 使用神经网络的策略梯度，自然策略梯度，信任区域策略优化（TRPO），
+  近端策略优化（PPO），A3C
+
+
+
+
+                                   11
+深度Q网络
+讲师：张伟楠 – 上海交通大学
+           01 深度Q网络（DQN）
+目录
+           02 Double DQN
+Contents
+           03 Dueling DQN
+
+
+
+
+                            13
+ 01
+深度Q网络
+（DQN）
+
+
+
+        14
+ Q 学习回顾
+
+p 不直接更新策略
+p 基于值的方法
+p 𝑄 学习算法学习一个由 𝜃 作为参数的函数 𝑄+ (𝑠, 𝑎)
+
+
+  • Target值 𝑦" = 𝑟# + 𝛾 max
+                         !
+                            𝑄! 𝑠#%& , 𝑎'
+                                $
+
+
+  • 更新方程 𝑄! 𝑠# , 𝑎# ← 𝑄! 𝑠# , 𝑎# + 𝛼(𝑟# + 𝛾 max
+                                             !
+                                                𝑄! 𝑠#%& , 𝑎' − 𝑄! 𝑠# , 𝑎# )
+                                                    (
+
+
+  • 优化目标
+                    1
+    𝜃 ⋆ ← arg min        < (𝑄! 𝑠# , 𝑎# − (𝑟 + 𝛾 max 𝑄! 𝑠#%& , 𝑎 ' )).
+              !     2                            ! $
+                        *" ,$" ∈-                       此处无梯度
+
+
+
+
+                                                                         15
+  深度Q网络（DQN）
+
+ 直观想法
+
+p 使用神经网络来逼近上述 𝑄+ 𝑠, 𝑎
+       • 算法不稳定
+              • 连续采样得到的 {(𝑠# , 𝑎# , 𝑠#$%, 𝑟# )} 不满足独立分布。
+              • {(𝑠# , 𝑎# , 𝑠#$%, 𝑟# )} 为状态-动作-下一状态-回报输入。
+              • 𝑄& 𝑠, 𝑎 的频繁更新。
+
+ 解决办法
+
+p 经验回放
+p 使用双网络结构：评估网络（evaluation network）和目标网
+    络（target network）
+
+
+
+“Human-Level Control Through Deep Reinforcement Learning”, Mnih, Kavukcuoglu, Silver et al. (2015)   16
+  经验回放
+p 经验回放
+   • 存储训练过程中的每一步 𝑒# = (𝑠# , 𝑎# , 𝑠#%& , 𝑟# ) 于数据库 𝐷 中，采样时服
+     从均匀分布。
+
+ 优先经验回放
+p 衡量标准
+       • 以 𝑄 函数的值与 Target 值的差异来衡量学习的价值，即
+                                      𝑝# = |𝑟# + 𝛾max
+                                                   !
+                                                      𝑄& 𝑠#$%, 𝑎( − 𝑄& 𝑠# , 𝑎# |
+                                                        '
+
+       • 为了使各样本都有机会被采样，存储 𝑒" = (𝑠" , 𝑎" , 𝑠"#$ , 𝑟" , 𝑝" + 𝜖)。
+p 选中的概率
+                                                             )%&
+       • 样本 𝑒# 被选中的概率为 𝑃 𝑡 = ∑*                                  &
+                                                            '() )'
+
+p 重要性采样（Importance Sampling）
+                                         +,
+                              ,×. +
+       • 权重为 𝜔+ =
+                               /01 2-
+                                  -
+“Prioritized Experience Replay”, Schaul et al. (2016）                              17
+  经验回放
+
+
+
+
+“Prioritized Experience Replay”, Schaul et al. (2016）   18
+  目标网络
+p 目标网络 𝑄! # 𝑠, 𝑎
+       • 使用较旧的参数，记为 𝜃 3，每隔 𝐶 步和训练网络的参数同步一次。
+       • 第𝑖次迭代的损失函数为
+                                  1                             '                  .
+       𝐿/ 𝜃/ = 𝔼*",$",*"$%,0",1"∼- 𝜔# (𝑟# + 𝛾 max 𝑄! # 𝑠
+                                                        #%& , 𝑎   − 𝑄!   𝑠# , 𝑎# )
+                                  2            $!   &                  &
+
+
+
+
+                                                                𝑄!
+
+
+
+
+                                                                𝑄!#
+
+
+“Human-Level Control Through Deep Reinforcement Learning”, Mnih, Kavukcuoglu, Silver et al. (2015)   19
+  算法流程
+
+        1. 收集数据：使用 𝜖−greedy 策略进行探索，将得到的状态动作组
+             (𝑠# , 𝑎# , 𝑠#%& , 𝑟# ) 放入经验池（replay-buffer）
+
+
+        2. 采样：从数据库中采样 𝑘 个动作状态组
+
+
+        3. 更新网络
+               • 用采样得到的数据计算 𝐿𝑜𝑠𝑠
+               • 更新 𝑄 函数网络 𝜃
+               • 每 𝐶 次迭代（更新𝑄函数网络）更新一次目标网络 𝜃 3
+
+
+
+
+“Human-Level Control Through Deep Reinforcement Learning”, Mnih, Kavukcuoglu, Silver et al. (2015)   20
+  在 Atari 环境中的实验结果
+
+
+
+                                                              normalized performance
+                                                                   DQN score − random play score
+                                                              =
+                                                                  human score − random play score
+
+
+
+
+                                                                                          The performance of DQN is
+                                                                                          normalized with respect to a
+                                                                                          professional human games
+                                                                                          tester (that is, 100% level)
+“Human-Level Control Through Deep Reinforcement Learning”, Mnih, Kavukcuoglu, Silver et al. (2015)                       21
+ 02
+Double
+ DQN
+
+
+
+         22
+  Q-learning中的过高估计
+
+p Q函数的过高估计
+   • Target值 y" = 𝑟# + 𝛾 max
+                          !
+                             𝑄! (𝑠#%& , 𝑎 ')
+                                            $
+
+
+                                            max 操作使得 𝑄 函数的值越
+                                            来越大，甚至高于真实值
+p 过高估计的原因
+
+
+                     max 𝑄  ! 𝑠#%& , 𝑎
+                                       ' = 𝑄 ! (𝑠    , arg max 𝑄             '
+                                                                  ! (𝑠#%& , 𝑎 ))
+                      !   !                 !    #%&        !   !
+                     $ ∈3                                                 $
+
+
+
+                                         此处选择的𝑎( 可能是由于𝑄函数错误地过高估计导致
+
+
+
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)
+                                                                                    23
+“Double Q-learning”, van Hasselt.(2010)
+  Q-learning中的过高估计
+
+p Q函数的过高估计程度随着候选行动数量增大变得更严重
+
+
+
+
+p 其中𝑄𝑡 (𝑠, 𝑎) − 𝑉∗ (𝑠)设为在[-1,1]区间均匀分布
+p 𝑄′函数是另一组独立训练的价值函数
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)
+                                                                                    24
+“Double Q-learning”, van Hasselt.(2010)
+  Q-learning中过估计的例子
+
+
+
+
+p 设置：x轴为状态，10个候选行动；紫线是真实价值函数，绿点是训练数据
+    点，绿线是拟合的价值函数
+p 中间列展示10个行动的𝑄𝑡(𝑠, 𝑎)估计，在取max后，与真实𝑄∗ (𝑠, 𝑎)差距太大
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)   25
+  Double DQN
+
+
+p 使用不同的网络来估值和决策
+
+
+                                                                        '
+                DQN          𝑦# = 𝑟# + 𝛾𝑄! (𝑠#%& , arg max
+                                                        !
+                                                           𝑄! (𝑠#%& , 𝑎   ))
+                                                                  $
+
+
+
+
+                                                           '
+    Double DQN 𝑦# = 𝑟# + 𝛾𝑄!! (𝑠#%& , arg max
+                                           $!
+                                              𝑄! (𝑠#%& , 𝑎   ))
+
+
+                                             裁判                         运动员
+
+
+
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)   26
+  在 Atari 环境中的实验结果
+p 价值估计误差
+
+
+
+
+p Atari Performance
+
+
+
+
+    normalized performance
+         DQN score − random play score
+    =
+        human score − random play score
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)   27
+  04
+Dueling
+ DQN
+
+
+
+          28
+  Dueling DQN
+
+    假设动作值函数服从某个分布：
+
+
+                                      𝑄 𝑠, 𝑎 ∼ 𝒩 𝜇, 𝜎
+
+
+                             显然：𝑉 𝑠 = 𝔼 𝑄 𝑠, 𝑎                      =𝜇
+
+
+                             同样有：𝑄 𝑠, 𝑎 = 𝜇 + 𝜀 𝑠, 𝑎
+                                                                                      偏移量
+      问题
+
+    如何描述 𝜀 𝑠, 𝑎 ?                       𝜀 𝑠, 𝑎 = 𝑄 𝑠, 𝑎 − 𝑉 𝑠                         也称为Advantage函数
+
+
+
+“Dueling Network Architectures for Deep Reinforcement Learning”, Wang et al. (2016)                29
+  Dueling DQN
+
+     Advantage 函数
+
+                                      𝐴6 𝑠, 𝑎 = 𝑄6 𝑠, 𝑎 − 𝑉 6 (𝑠)
+
+                                      𝑄6 𝑠, 𝑎 = 𝔼 𝑅# 𝑠# = 𝑠, 𝑎# = 𝑎, 𝜋
+
+                                      𝑉 6 𝑠 = 𝔼$∼6(*) 𝑄6 𝑠, 𝑎
+
+
+   不同的Advantage聚合形式
+
+             𝑄 𝑠, 𝑎; 𝜃, 𝛼, 𝛽 = 𝑉 𝑠; 𝜃, 𝛽 + (𝐴 𝑠, 𝑎; 𝜃, 𝛼 − max
+                                                           !
+                                                               𝐴 𝑠, 𝑎' ; 𝜃, 𝛼 )
+                                                                                 $ ∈3
+
+
+                                                           1
+             𝑄 𝑠, 𝑎; 𝜃, 𝛼, 𝛽 = 𝑉 𝑠; 𝜃, 𝛽 + (𝐴 𝑠, 𝑎; 𝜃, 𝛼 −   < 𝐴(𝑠, 𝑎' ; 𝜃, 𝛼))
+                                                           𝐴  $!
+
+
+
+“Dueling Network Architectures for Deep Reinforcement Learning”, Wang et al. (2016)     30
+  网络结构
+
+
+
+                                                                                      Q函数
+
+
+
+
+                                                                                      状态值函数
+
+
+
+
+                                                                                      Advantage函数
+
+“Dueling Network Architectures for Deep Reinforcement Learning”, Wang et al. (2016)                 31
+  优点
+
+  p 处理与动作关联较小的状态
+  p 状态值函数的学习较为有效：一个状态值函数对应多个Advantage函
+      数
+
+
+                                                                                  可以在不考虑动作
+                                                                                  的影响下判断出该
+                                                                                  状态的好坏。
+           显著区域
+        (saliency maps)
+
+                                                                                  可以强调动作的重要性：
+                                                                                  advantage学会只在
+                                                                                  agent面前有车的时候会
+                                                                                  加强注意力
+
+“Dueling Network Architectures for Deep Reinforcement Learning”, Wang et al. (2016)               32
+    探索任务：走廊环境
+  p 走廊环境
+         • *为起点状态
+         • 行动：上、下、左、右、不动
+         • 左下角有小的正向奖励
+         • 右上角有大的正向奖励
+  p Q函数评估均方误差
+                                                  更多的行动是‘不动’
+
+
+
+
+“Dueling Network Architectures for Deep Reinforcement Learning”, Wang et al. (2016)   33
+  在 Atari 环境中的实验结果I
+
+
+
+
+                                                                           与DQN对比
+
+
+
+
+                                                normalized performance
+                                                               agent score − baseline score
+                                                =
+                                                    max{human score, baseline score} − random play score
+
+
+
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)                  34
+  在 Atari 环境中的实验结果II
+
+
+
+
+                                                                          与Prioritized Double DQN对比
+
+
+
+
+                                                normalized performance
+                                                               agent score − baseline score
+                                                =
+                                                    max{human score, baseline score} − random play score
+
+
+
+
+“Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. (2016)                     35
+ 复习之前的深度强化学习算法
+p DQN：一次输入多个行动Q值输出、目标网络、随机采样经验
+                     𝑦' = 𝑟' + 𝛾𝑄+! (𝑠'() , arg max 𝑄  ! (𝑠    , 𝑎 & ))
+                                                 !   +     '()
+                                                            !
+ “Human-Level Control Through Deep Reinforcement Learning”, Mnih, Kavukcuoglu, Silver et al. Nature 2015.
+
+
+
+
+p Double DQN：解耦合行动选择和价值估计、解决DQN过高估计问题
+                         𝑦# = 𝑟# + 𝛾𝑄!! (𝑠#%& , arg max 𝑄  (𝑠    , 𝑎 ' ))
+                                                     !   !   #%&
+                                                            $
+
+ “Double Reinforcement Learning with Double Q-Learning”, van Hasselt et al. AAAI 2016.
+
+
+
+
+p Dueling DQN：精细捕捉价值和行动的细微关联、多种advantage函数建模
+                                                                      1
+           𝑄 𝑠, 𝑎; 𝜃, 𝛼, 𝛽 = 𝑉 𝑠; 𝜃, 𝛽 + 𝐴 𝑠, 𝑎; 𝜃, 𝛼 −                 / 𝐴(𝑠, 𝑎( ; 𝜃, 𝛼)
+                                                                      𝐴  '!
+
+ “Dueling Network Architectures for Deep Reinforcement Learning”, Wang et al. ICML 2016.
+
+                                                                                                            36
+   Rainbow: 结合众多Value-based DRL方法
+
+
+
+
+Hessel et al. Rainbow: Combining Improvements in Deep Reinforcement Learning. AAAI 2018.   37
+深度强化学习的分类
+p 基于价值的方法
+
+ • 深度Q网络及其扩展
+
+p 基于确定性策略的方法
+
+ • 确定性策略梯度（DPG），DDPG，TD3
+
+
+
+
+p 基于随机策略的方法
+
+ • 使用神经网络的策略梯度，自然策略梯度，信任区域策略优化（TRPO），
+  近端策略优化（PPO），A3C
+
+
+
+
+                                   38
+确定性策略梯度
+讲师：张伟楠 – 上海交通大学
+随机策略与确定性策略
+p 随机策略
+
+                      exp{𝑄+ (𝑠, 𝑎)}
+ 对于离散动作   𝜋 𝑎 𝑠; 𝜃 =
+                     ∑!& exp{𝑄+ (𝑠, 𝑎′)}
+                                         .
+ 对于连续动作   𝜋 𝑎 𝑠; 𝜃 ∝ exp    𝑎 − 𝜇+ 𝑠
+
+
+p 确定性策略
+
+ 对于离散动作    𝜋(𝑠; 𝜃) = arg max 𝑄+ (𝑠, 𝑎)       不可微
+                           !
+
+ 对于连续动作          𝑎 = 𝜋(𝑠; 𝜃)                 可微
+
+
+
+
+                                                   40
+ 确定性策略梯度
+p 用于估计状态-动作值的评论家（critic）模块
+
+                                          𝑄/ 𝑠, 𝑎 ≃ 𝑄, 𝑠, 𝑎
+                                                                             .
+                       𝐿 𝑤 = 𝔼$~15,!~,"                  𝑄/ 𝑠, 𝑎 − 𝑄, 𝑠, 𝑎
+
+p 确定性策略
+
+     • 确定性策略梯度定理
+
+                                      𝐽 𝜋+ = 𝔼$~15 𝑄/ 𝑠, 𝑎
+                     ∇+ 𝐽 𝜋+ = 𝔼$~15 ∇+ 𝜋+ 𝑠 ∇! 𝑄/ 𝑠, 𝑎                 !3," $ ]
+                                          在线策略                   链式法则
+
+
+
+
+D. Silver et al. Deterministic Policy Gradient Algorithms. ICML 2014.              41
+ 确定性策略梯度实验效果
+
+
+
+
+ • COPDAC-Q: 当时论文提出的确定
+   性策略梯度（off-policy）
+ • SAC：随机梯度策略（on-policy）
+ • OffPAC-TD：随机梯度策略（off-
+   policy）
+
+
+D. Silver et al. Deterministic Policy Gradient Algorithms. ICML 2014.   42
+深度确定性策略梯度
+讲师：张伟楠 – 上海交通大学
+ DDPG：深度确定性策略梯度
+p 对于确定性策略的梯度
+
+                   ∇+ 𝐽 𝜋+ = 𝔼$~15 ∇+ 𝜋+ 𝑠 ∇! 𝑄, 𝑠, 𝑎                       !3," $ ]
+
+
+
+p 在实际应用中，这种带有神经函数近似器的actor-critic方法在面对有
+  挑战性的问题时是不稳定的
+p 深度确定性策略梯度（DDPG）给出了在确定性策略梯度（DPG）基
+  础上的解决方法
+     • 经验重放（离线策略）
+     • 目标网络
+     • 在动作输入前批标准化Q网络
+     • 添加连续噪声
+
+
+Lillicrap et al. Continuous control with deep reinforcement learning. NIPS 2015.       44
+DDPG：深度确定性策略梯度
+
+
+
+
+                                              动作上的噪声
+
+
+
+                                                                                   离线策略
+
+                                                                                   更新critic网络（ai 带有噪声）
+
+      目标critic网络
+
+      目标actor网络                                                                    更新actor网络
+
+
+
+
+Lillicrap et al. Continuous control with deep reinforcement learning. NIPS 2015.                  45
+ 深度确定性策略梯度实验
+
+
+
+
+p 确定性策略梯度（DPG）及其变种在一系列经典强化学习任务中的表现曲线
+     • 浅灰色：使用批标准化的原始DPG算法
+     • 暗灰色：使用目标网络的原始DPG算法
+     • 绿色：同时使用目标网络和批标准化
+     • 蓝色：使用仅像素作为输入的目标网络
+p 可以看到：目标网络至关重要
+
+
+Lillicrap et al. Continuous control with deep reinforcement learning. NIPS 2015.   46
+Twin Delayed DDPG (TD3)
+
+双价值函数策略延时更新
+讲师：张伟楠 – 上海交通大学
+   TD3：双价值函数策略延时更新
+ p 对于确定性策略的梯度
+
+                     ∇+ 𝐽 𝜋+ = 𝔼$~15 ∇+ 𝜋+ 𝑠 ∇! 𝑄, 𝑠, 𝑎                     !3," $ ]
+
+ p 在DDPG实际应用中，仍然有对𝑄函数过高估计问题
+    • 𝜋可能利用 𝑄 函数的漏洞（exploitation）
+
+
+
+
+                                                                                              48
+Fujimoto et al. Addressing Function Approximation Error in Actor-Critic Methods. ICML 2018.
+   TD3：双价值函数策略延时更新
+ p Twin Delayed DDPG (TD3)
+
+   1. 对策略的输出做平滑操作，让策略更难利用到Q函数的漏洞
+
+
+
+
+   2. 学习两个Q，并使用较小值来做学习目标                                       3. 策略学习最大化𝑠处得到的𝑄价值
+
+
+
+
+                                                               4. 策略参数更新延迟
+                                                               • 一般比Q函数慢1倍，也即是Q函数
+                                                                  更新2次，策略更新1次
+
+
+                                                                                              49
+Fujimoto et al. Addressing Function Approximation Error in Actor-Critic Methods. ICML 2018.
+  TD3：双价值函数策略延时更新
+
+
+
+
+                                                                                              50
+Fujimoto et al. Addressing Function Approximation Error in Actor-Critic Methods. ICML 2018.
+ 深度强化学习总结
+
+标准（传统）
+ 强化学习
+
+
+
+深度强化学习
+
+
+• 直面理解：深度学习+强化学习
+• 深度强化学习使强化学习算法能够以端到端的方式解决复杂问题
+• 真正让强化学习有能力完成实际决策任务
+• 比强化学习和深度学习各自都更加难以驯化
+• 基于价值函数的深度强化学习
+ • DQN：一次输入多个行动Q值输出、目标网络、随机采样经验
+ • Double DQN：解耦合行动选择和价值估计、解决DQN过高估计问题
+ • Dueling DQN：精细捕捉价值和行动的细微关联、多种advantage函数建模
+ • DDPG：对价值函数求动作的导数，再根据链式法则对策略参数求倒数
+ • TD3：用两个价值函数做clip来缓和过高估计，对策略输出做平滑，策略更新延缓 51
+THANK YOU
+
